@@ -634,7 +634,7 @@ public class RobotContainer {
             m_operatorController.a().onTrue(new MovePivot(pivot, Constants.Pivot.SAFE, false));
 
         //DYNAMIC PATH PLANNING
-        m_operatorController.b().onTrue(pathfind);
+        m_operatorController.y().onTrue(pathfind);
         // m_operatorController.y().onTrue(new Paths2Fly(pose, 180));
 
             
