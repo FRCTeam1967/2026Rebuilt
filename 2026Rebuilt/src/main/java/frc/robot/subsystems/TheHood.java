@@ -29,6 +29,9 @@ import frc.robot.RobotContainer;
 // WELCOME TO DA HOOD
 
 public class TheHood extends SubsystemBase {
+
+  private final HoodInputsAutoLogged inputs = new HoodInputsAutoLogged(); 
+
   private final TalonFX hoodMotor;
   private final CANcoder absEncoder;
 
@@ -41,6 +44,7 @@ public class TheHood extends SubsystemBase {
   private InterpolatingDoubleTreeMap angleTable;
   private MotionMagicVoltage request;
   private MotionMagicVoltage maintainRequest;
+
 
   public TheHood() {
     hoodMotor = new TalonFX(Constants.Hood.HOOD_MOTOR_ID);
@@ -175,12 +179,12 @@ public class TheHood extends SubsystemBase {
   @Override
   public void periodic() {
     //resetEncoder();
-     double position = hoodMotor.getPosition().getValueAsDouble();
+     double realPosition = hoodMotor.getPosition().getValueAsDouble();
      //DogLog.log("Hood/Position (deg)", ((position/Constants.Hood.GEAR_RATIO)*360));
      //DogLog.log("Hood/AbsEnc (deg)", getAbsDeg()); 
 
-    SmartDashboard.putNumber("Hood/Hood Position (deg)", (position/Constants.Hood.GEAR_RATIO)*360);
-     Logger.recordOutput("Hood/Hood Position (deg)", (position/Constants.Hood.GEAR_RATIO)*360);
+    SmartDashboard.putNumber("Hood/Hood Position (deg)", (realPosition/Constants.Hood.GEAR_RATIO)*360);
+     Logger.recordOutput("Hood/Hood Position (deg)", (realPosition/Constants.Hood.GEAR_RATIO)*360);
     // DogLog.log("Hood/target", revsToMove);
     // DogLog.log("Hood/at Target?", isReached());
     // DogLog.log("Hood/Rotor Rotations", position);
@@ -188,6 +192,34 @@ public class TheHood extends SubsystemBase {
     if (Constants.Hood.verboseLogging) {
       // DogLog.log("Hood/stator current", hoodMotor.getStatorCurrent().getValueAsDouble());
     }
+
+    if (Constants.currentMode != Constants.Mode.REPLAY) {
+
+        inputs.motorPosition =
+            hoodMotor.getPosition().getValueAsDouble();
+
+        inputs.absolutePosition =
+            absEncoder.getAbsolutePosition().getValueAsDouble();
+
+        inputs.motorVelocity =
+            hoodMotor.getVelocity().getValueAsDouble();
+
+        inputs.motorVoltage =
+            hoodMotor.getMotorVoltage().getValueAsDouble();
+    }
+
+    Logger.processInputs("Hood", inputs);
+
+    double position = inputs.motorPosition;
+
+    double angleDegrees =
+        (position / Constants.Hood.GEAR_RATIO) * 360.0;
+
+    SmartDashboard.putNumber("Hood/Hood Position (deg)", angleDegrees);
+
+    Logger.recordOutput("Hood/Hood Position (deg)", angleDegrees);
+
+    Logger.recordOutput("Hood/Hood Position Double Replay Test (deg)", angleDegrees * 2.0);
   }
   public void configDashboard(ShuffleboardTab tab){
     tab.addNumber("Hood Position",() -> (hoodMotor.getRotorPosition().getValueAsDouble())/Constants.Hood.GEAR_RATIO*360).withWidget(BuiltInWidgets.kTextView).withPosition(4,1).withSize(1,1);

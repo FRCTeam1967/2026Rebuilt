@@ -36,25 +36,61 @@ public final class Robot extends LoggedRobot {
   private final StructPublisher<Pose2d> choreoPublisher;
   //private final NetworkTableListener autoPublisher;
 
-  public Robot() {
-    Logger.recordMetadata("ProjectName", "MyProject"); // Set a metadata value
+  
+public Robot() {
 
-if (isReal()) {
-    Logger.addDataReceiver(new WPILOGWriter()); // Log to a USB stick ("/U/logs")
-    Logger.addDataReceiver(new NT4Publisher()); // Publish data to NetworkTables
-} else {
-    setUseTiming(false); // Run as fast as possible
-    String logPath = LogFileUtil.findReplayLog(); // Pull the replay log from AdvantageScope (or prompt the user)
-    Logger.setReplaySource(new WPILOGReader(logPath)); // Read replay log
-    Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim"), AdvantageScopeOpenBehavior.AUTO)); // Save outputs to a new log
+    Logger.recordMetadata("ProjectName", BuildConstants.MAVEN_NAME);
+    Logger.recordMetadata("BuildDate", BuildConstants.BUILD_DATE);
+    Logger.recordMetadata("GitSHA", BuildConstants.GIT_SHA);
+    Logger.recordMetadata("GitDate", BuildConstants.GIT_DATE);
+    Logger.recordMetadata("GitBranch", BuildConstants.GIT_BRANCH);
+
+    Logger.recordMetadata(
+        "GitDirty",
+        switch (BuildConstants.DIRTY) {
+            case 0 -> "All changes committed";
+            case 1 -> "Uncommitted changes";
+            default -> "Unknown";
+        });
+
+    System.out.println("AdvantageKit Mode: " + Constants.currentMode);
+
+    switch (Constants.currentMode) {
+
+        case REAL:
+            Logger.addDataReceiver(new WPILOGWriter());
+            Logger.addDataReceiver(new NT4Publisher());
+            break;
+
+        case SIM:
+            Logger.addDataReceiver(new NT4Publisher());
+            Logger.addDataReceiver(new WPILOGWriter(
+                "logs",
+                AdvantageScopeOpenBehavior.NEVER));
+            break;
+
+        case REPLAY:
+            setUseTiming(false);
+
+            String logPath = LogFileUtil.findReplayLog();
+
+            System.out.println("Replaying log: " + logPath);
+
+            Logger.setReplaySource(new WPILOGReader(logPath));
+
+            Logger.addDataReceiver(new WPILOGWriter(
+                LogFileUtil.addPathSuffix(logPath, "_sim"),
+                AdvantageScopeOpenBehavior.AUTO));
+            break;
+    }
+
+    Logger.start();
+
+    choreoPublisher = NetworkTableInstance.getDefault()
+        .getTable("limelight-front")
+        .getStructTopic("Limelight Pose", Pose2d.struct)
+        .publish();
 }
-
-Logger.start(); // Start logging! No more data receivers, replay sources, or metadata values may be added.
-
-    choreoPublisher = NetworkTableInstance.getDefault().getTable("limelight-front").getStructTopic("Limelight Pose", Pose2d.struct).publish();
-   
-  }
-
   
   public void robotInit() {
     DogLog.setEnabled(Constants.Logging.enabled);
@@ -129,19 +165,19 @@ Logger.start(); // Start logging! No more data receivers, replay sources, or met
     LimelightHelpers.SetThrottle("limelight-back", 0);
     m_robotContainer.visabelleUpdate.setFirstVisionPose();
 
-    // Record metadata
-    Logger.recordMetadata("ProjectName", BuildConstants.MAVEN_NAME);
-    Logger.recordMetadata("BuildDate", BuildConstants.BUILD_DATE);
-    Logger.recordMetadata("GitSHA", BuildConstants.GIT_SHA);
-    Logger.recordMetadata("GitDate", BuildConstants.GIT_DATE);
-    Logger.recordMetadata("GitBranch", BuildConstants.GIT_BRANCH);
-    Logger.recordMetadata(
-        "GitDirty",
-        switch (BuildConstants.DIRTY) {
-          case 0 -> "All changes committed";
-          case 1 -> "Uncommitted changes";
-          default -> "Unknown";
-        });
+    // // Record metadata
+    // Logger.recordMetadata("ProjectName", BuildConstants.MAVEN_NAME);
+    // Logger.recordMetadata("BuildDate", BuildConstants.BUILD_DATE);
+    // Logger.recordMetadata("GitSHA", BuildConstants.GIT_SHA);
+    // Logger.recordMetadata("GitDate", BuildConstants.GIT_DATE);
+    // Logger.recordMetadata("GitBranch", BuildConstants.GIT_BRANCH);
+    // Logger.recordMetadata(
+    //     "GitDirty",
+    //     switch (BuildConstants.DIRTY) {
+    //       case 0 -> "All changes committed";
+    //       case 1 -> "Uncommitted changes";
+    //       default -> "Unknown";
+    //     });
 
         // Set up data receivers & replay source
     /* 
@@ -194,12 +230,16 @@ Logger.start(); // Start logging! No more data receivers, replay sources, or met
   public void testExit() {}
   
   public void simulationInit() {
-    m_robotContainer.pivot.simulationInit();
+    if (Constants.currentMode == Constants.Mode.SIM) {
+        m_robotContainer.pivot.simulationInit();
+    }
   }
 
   public void simulationPeriodic() {
-    m_robotContainer.climb.simulationPeriodic();
-    m_robotContainer.pivot.simulationPeriodic();
+    if (Constants.currentMode == Constants.Mode.SIM) {
+        m_robotContainer.climb.simulationPeriodic();
+        m_robotContainer.pivot.simulationPeriodic();
+    }
   }
 
   }

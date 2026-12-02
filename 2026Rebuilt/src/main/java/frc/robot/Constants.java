@@ -5,6 +5,8 @@ import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation2d;
 import frc.robot.generated.TunerConstants;
 
+import edu.wpi.first.wpilibj.RobotBase;
+
 public final class Constants {
     public static class OperatorConstants{
         public static final int kDriverControllerPort = 0;
@@ -12,7 +14,7 @@ public final class Constants {
     }
 
   public static final Mode simMode = Mode.REPLAY;
-  //public static final Mode currentMode = .isReal() ? Mode.REAL : simMode;
+  public static final Mode currentMode = RobotBase.isReal() ? Mode.REAL : simMode;
 
   public static enum Mode {
     /** Running on a real robot. */
