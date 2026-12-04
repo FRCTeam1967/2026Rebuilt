@@ -5,6 +5,7 @@
 package frc.robot.subsystems;
 
 import edu.wpi.first.math.system.plant.DCMotor;
+import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.simulation.EncoderSim;
 import edu.wpi.first.wpilibj.simulation.SingleJointedArmSim;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
@@ -19,6 +20,9 @@ import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import com.ctre.phoenix6.signals.SensorDirectionValue;
+import com.ctre.phoenix6.sim.CANcoderSimState;
+import com.ctre.phoenix6.sim.TalonFXSimState;
+import com.ctre.phoenix6.sim.ChassisReference;
 
 import java.beans.Encoder;
 
@@ -49,19 +53,25 @@ public class Pivot extends SubsystemBase {
         Constants.Pivot.ARM_MIN_DEGREE,
         Constants.Pivot.ARM_MAX_DEGREE,
         true,
-        5.0
+        0.08726646
       );
 
- // private final EncoderSim gscekEncoderSim = new EncoderSim(absEncoder);
+  private TalonFXSimState motorSim;
+  private CANcoderSimState absEncoderSim;
 
-  
+ // private final EncoderSim gscekEncoderSim = new EncoderSim(absEncoder);
 
   /** Creates a new Pivot. */
   public Pivot() {
     motor = new TalonFX (Constants.Pivot.MOTOR_ID, canbus);
+    motorSim = motor.getSimState();
+    motorSim.setMotorType(TalonFXSimState.MotorType.KrakenX60);
+
     request = new MotionMagicVoltage(revsToMove).withFeedForward(0.0);
 
     absEncoder = new CANcoder(Constants.Pivot.ENCODER_ID);
+    absEncoderSim = absEncoder.getSimState();
+    
     CANcoderConfiguration ccdConfigs = new CANcoderConfiguration();
     ccdConfigs.MagnetSensor.SensorDirection = SensorDirectionValue.CounterClockwise_Positive;
     //ccdConfigs.MagnetSensor.MagnetOffset = 0;
@@ -72,6 +82,9 @@ public class Pivot extends SubsystemBase {
     var motorConfigs = new MotorOutputConfigs();
     motorConfigs.Inverted = InvertedValue.Clockwise_Positive;
 
+    motorSim.Orientation = ChassisReference.CounterClockwise_Positive;
+    absEncoderSim.Orientation = ChassisReference.CounterClockwise_Positive;
+    
     var slot0Configs = talonFXconfigs.Slot0;
     slot0Configs.kS = Constants.Pivot.kS; 
     slot0Configs.kV = Constants.Pivot.kV;
@@ -94,13 +107,6 @@ public class Pivot extends SubsystemBase {
     absEncoder.getAbsolutePosition().waitForUpdate(0.02);
 
     setRelToAbs();
-  }
-
-  public void simulationPeriodic(){
-    dontSplashPivotSim.setInputVoltage(12);
-    dontSplashPivotSim.update(0.020); 
-    dontSplashPivotSim.setState(dontSplashPivotSim.getAngleRads(), dontSplashPivotSim.getVelocityRadPerSec());
-    
   }
 
   /**
@@ -174,4 +180,19 @@ public class Pivot extends SubsystemBase {
   }
 
   public void periodic() {}
+
+  public void simulationPeriodic() {
+    updateSupplyVoltage();
+
+    dontSplashPivotSim.setInputVoltage(motorSim.getMotorVoltage());
+    dontSplashPivotSim.update(0.020);
+
+    //updateEncoders();
+  }
+
+  public void updateSupplyVoltage() {
+     motorSim.setSupplyVoltage(RobotController.getBatteryVoltage());
+     absEncoderSim.setSupplyVoltage(RobotController.getBatteryVoltage());
+  }
+
 }
