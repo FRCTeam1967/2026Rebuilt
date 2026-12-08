@@ -69,4 +69,53 @@ public final class Constants {
   public static class OperatorConstants {
     public static final int kDriverControllerPort = 0;
   }
+
+  public static class Elevator{
+    public static final double kP = 3;
+    public static final double kI = 0.0;
+    public static final double kD = 0.0;
+    public static final double kS = 0.25;
+    public static final double kV = 0.12;
+    public static final double kA = 0.01;
+
+    public static final int LEFT_MOTOR_IDX = 1;
+    public static final int RIGHT_MOTOR_IDX = 3;
+    public static final int SENSOR_ID = 4;
+
+    public static final double CRUISE_VELOCITY = 160;//175; //80//50;
+    public static final double ACCELERATION = 240;//250; //80 //300//150; //200 //100
+    public static final double JERK = 350;//350; //120 //150 //600 //1000 //1600 <---how fast the acceleration is reached
+    public static final double FEED_FORWARD = 0;
+
+    public static final double GEAR_RATIO = 7/1;
+    public static final double SPROCKET_PITCH_CIRCUMFERENCE = 1.76*Math.PI;
+
+    public static final double ERROR_THRESHOLD = 0.05;
+
+
+  
+
+
+  }
+
+  public static class ElevatorPivot{
+    public static final int ELEVATOR_PIVOT_ID = 0; //placeholder
+    public static final int ABS_ENCODER_ID = 1; //placeholder
+
+    public static final double kP = 3;
+    public static final double kI = 0.0;
+    public static final double kD = 0.0;
+    public static final double kS = 0.25;
+    public static final double kV = 0.12;
+    public static final double kA = 0.01;
+
+    public static final double GEAR_RATIO = 7/1;
+    public static final double CRUISE_VELOCITY = 100.0;
+    public static final double ACCELERATION = 200.0;
+    public static final double JERK = 1700.0;
+
+    
+    public static final double DEGREES_TO_REVOLUTIONS = 1.0/360.0;
+
+  }
 }
