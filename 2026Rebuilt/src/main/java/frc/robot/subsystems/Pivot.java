@@ -7,6 +7,8 @@ package frc.robot.subsystems;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.simulation.EncoderSim;
+import edu.wpi.first.wpilibj.simulation.RoboRioSim;
+import edu.wpi.first.wpilibj.simulation.EncoderSim;
 import edu.wpi.first.wpilibj.simulation.SingleJointedArmSim;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
@@ -56,10 +58,10 @@ public class Pivot extends SubsystemBase {
         0.08726646
       );
 
-  private TalonFXSimState motorSim;
-  private CANcoderSimState absEncoderSim;
 
- // private final EncoderSim gscekEncoderSim = new EncoderSim(absEncoder);
+      
+  private TalonFXSimState motorSim;
+  private final EncoderSim absEncoderSim = new EncoderSim(absEncoder);
 
   /** Creates a new Pivot. */
   public Pivot() {
@@ -182,14 +184,23 @@ public class Pivot extends SubsystemBase {
   public void periodic() {}
 
   public void simulationPeriodic() {
+    
     updateSupplyVoltage();
-
     dontSplashPivotSim.setInputVoltage(motorSim.getMotorVoltage());
     dontSplashPivotSim.update(0.020);
 
-    //updateEncoders();
+    updateEncoders();
+    calcRoboRIOVoltz();
+  }
+  public void updateEncoders() {
+    absEncoderSim.setDistance(dontSplashPivotSim.getPositionMeters());
   }
 
+  public void calcRoboRIOVoltz() {
+    RoboRioSim.setVInVoltage(
+      BatterySim.calculateDefaultBatteryLoadedVoltage(dontSplashPivotSim.getCurrentDrawAmps())
+      );
+  }
   public void updateSupplyVoltage() {
      motorSim.setSupplyVoltage(RobotController.getBatteryVoltage());
      absEncoderSim.setSupplyVoltage(RobotController.getBatteryVoltage());
