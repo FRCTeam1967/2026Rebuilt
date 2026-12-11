@@ -23,7 +23,6 @@ import dev.doglog.DogLog;
 
 import com.ctre.phoenix6.CANBus;
 
-
 import edu.wpi.first.wpilibj.smartdashboard.MechanismLigament2d;
 import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj.smartdashboard.Mechanism2d;
@@ -55,24 +54,10 @@ public class Pivot extends SubsystemBase {
   private MotionMagicVoltage request;
   private CANcoder absEncoder;
   private double revsToMove;
+  private PivotSim pivotSim;
 
   private DynamicMotionMagicVoltage slowRequest = new DynamicMotionMagicVoltage(0, Constants.Pivot.CRUISE_VELOCITY_SLOW, Constants.Pivot.ACCELERATION_SLOW);
   private DynamicMotionMagicVoltage fastRequest = new DynamicMotionMagicVoltage(0, Constants.Pivot.CRUISE_VELOCITY_FAST, Constants.Pivot.ACCELERATION_FAST);
-
-  //simulation
-  // private SingleJointedArmSim armSim;
-  // private Mechanism2d mech2d = new Mechanism2d(1, 1);
-  // private MechanismLigament2d arm = mech2d.getRoot("pivot", 0.5, 0.5)
-  //     .append(new MechanismLigament2d("arm", 0.5, 0));
-  // private TalonFXSimState motorSim;
-  // private double simRotorPosition = 0.0;
-  // private PIDController controller;
-  // private Field2d field;
-  // private DifferentialDrivetrainSim swerve;
-  // private double rotations;
-  // private double appliedVoltage;
-  // private Pose3d poses;
-  // private Rotation3d rotation;
 
   /** Creates a new Pivot. */
   public Pivot() {
@@ -107,34 +92,9 @@ public class Pivot extends SubsystemBase {
     motor.getConfigurator().apply(talonFXconfigs);
     motor.setNeutralMode(NeutralModeValue.Brake);
 
-    // Make sure the encoder configuration applied before using it to sync the motor
-    // position below.
+    simulationInit();
     absEncoder.getAbsolutePosition().waitForUpdate(0.02);
 
-
-    //simulation 
-    // motorSim = motor.getSimState();
-    // field = new Field2d();
-    // swerve = new DifferentialDrivetrainSim(null, null, simRotorPosition, rotations, appliedVoltage, null);
-    // rotation = new Rotation3d();
-    // poses = new Pose3d(0.0,0.0,0.0,rotation);
-    // controller = new PIDController(20, 6, 6);
-
-    // armSim = new SingleJointedArmSim(
-    // DCMotor.getKrakenX60(1), // Motor
-    // Constants.Pivot.GEAR_RATIO,  // Gear ratio
-    // 5.0, // Moment of inertia (kg·m²)
-    // 0.5,  // Arm length (m)
-    // 0.0,  // Min angle (rad)
-    // Math.PI,  // Max angle (rad)
-    // true, // Simulate gravity
-    // 0.0 // Initial angle (rad)
-    // );  
-
-    // StructPublisher<Pose3d> publisher = NetworkTableInstance.getDefault()
-    //   .getStructTopic("MyPose", Pose3d.struct).publish();
-    // StructArrayPublisher<Pose3d> arrayPublisher = NetworkTableInstance.getDefault()
-    //   .getStructArrayTopic("MyPoseArray", Pose3d.struct).publish();
     setRelToAbs();
   }
 
@@ -165,7 +125,6 @@ public class Pivot extends SubsystemBase {
     // return diff < 0.1;
   }
 
-
   /**
    * @param rotations - converted to revs </p>
    * creates and sets a MotionMagicVoltage request with revs
@@ -178,8 +137,6 @@ public class Pivot extends SubsystemBase {
       motor.setControl(fastRequest.withPosition(revsToMove));
     }
   }
-
-
 
   /**
    * creates and sets a MotionMagicVoltage request with all 0 values
@@ -196,19 +153,18 @@ public class Pivot extends SubsystemBase {
     absEncoder.setPosition(0);
   }
 
-  public void simulationInit(){
-    // motorSim = motor.getSimState();
-    // motorSim.setMotorType(TalonFXSimState.MotorType.KrakenX60);
+  public void simulationInit() {
+    if (edu.wpi.first.wpilibj.RobotBase.isSimulation() && pivotSim == null) {
+      pivotSim = new PivotSim(motor, absEncoder);
+    }
   }
 
-  // public void setRelToSafe() {
-  //   if (
-  //       absEncoder.getAbsolutePosition().getValueAsDouble()*360 > Constants.Pivot.SAFE - Constants.Pivot.THRESHOLD && 
-  //       absEncoder.getAbsolutePosition().getValueAsDouble()*360 < Constants.Pivot.SAFE + Constants.Pivot.THRESHOLD
-  //     ) {
-  //     motor.setPosition(absEncoder.getAbsolutePosition().getValueAsDouble()*Constants.Pivot.GEAR_RATIO);
-  //   }
-  // }
+  @Override
+  public void simulationPeriodic() {
+    if (pivotSim != null) {
+      pivotSim.simulationPeriodic();
+    }
+  }
 
   /**
    * sets current position of motor to current position of encoder
@@ -224,67 +180,15 @@ public class Pivot extends SubsystemBase {
     double currentPos = motor.getPosition().getValueAsDouble();
     motor.setControl(request.withPosition(currentPos));
   }
-/* 
-  @Override
-  public void simulationPeriodic() {
-    double voltage = controller.calculate(simRotorPosition, revsToMove);
-    voltage = Math.max(Math.min(voltage, 12.0), -12.0);
-
-    armSim.setInputVoltage(voltage);
-    armSim.update(0.02);
-
-    double armAngleRad = armSim.getAngleRads();
-    double armVelocityRadPerSec = armSim.getVelocityRadPerSec();
-
-    simRotorPosition =
-        Units.radiansToRotations(armAngleRad) * Constants.Pivot.GEAR_RATIO;
-
-    double rotorVelocityRPS =
-        Units.radiansToRotations(armVelocityRadPerSec) * Constants.Pivot.GEAR_RATIO;
-
-    motorSim.setRawRotorPosition(simRotorPosition);
-    motorSim.setRotorVelocity(rotorVelocityRPS);
-    motorSim.setSupplyVoltage(voltage);
-
-    arm.setAngle(Units.radiansToDegrees(armAngleRad));
-    field.setRobotPose(swerve.getPose());
-
-    SmartDashboard.putData("pivot mechanism", mech2d);
-    SmartDashboard.putNumber("Motor Voltage", voltage);
-    SmartDashboard.putNumber("Rotor Pos", simRotorPosition);
-
-    SmartDashboard.putNumberArray("robotPose", new double[] {
-      poses.getX(),
-      poses.getY(),
-      poses.getZ(),
-      poses.getRotation().getX(),
-      poses.getRotation().getY(),
-      poses.getRotation().getZ()
-    });
-    SmartDashboard.putData("field", field);
-  }
-  */
-
-  // public void configDashboard(ShuffleboardTab tab) {
-  //   // tab.addNumber("abs encoder pos", () -> absEncoder.getAbsolutePosition().getValueAsDouble()*360);
-  //   // tab.addNumber("current pivot pos degrees", () -> (motor.getRotorPosition().getValueAsDouble()/Constants.Pivot.GEAR_RATIO)*360);
-  //   // tab.addNumber("current pivot pos revs", () -> (motor.getRotorPosition().getValueAsDouble()/Constants.Pivot.GEAR_RATIO));
-  //   // tab.addNumber("abs encoder pos revs", () -> absEncoder.getAbsolutePosition().getValueAsDouble());
-  //   // tab.addNumber("target pivot pos degrees", () -> (revsToMove/Constants.Pivot.GEAR_RATIO)*360);
-  //   // tab.addBoolean("pivot reached?", () -> isReached());
-  // }
 
   public void periodic() {
-    // This method will be called once per scheduler run
-    //tab.addNumber("current pivot pos degrees", () -> (motor.getPosition().getValueAsDouble()/Constants.Pivot.GEAR_RATIO)*360);
-    // double encoderPosition = absEncoder.getAbsolutePosition().getValueAsDouble();
-    // double rotorPosition = motor.getPosition().getValueAsDouble();
-    // DogLog.log("Pivot/abs encoder pos", encoderPosition*360);
-    // DogLog.log("Pivot/current pos degrees", (rotorPosition/Constants.Pivot.GEAR_RATIO)*360);
-    // DogLog.log("Pivot/current pos revs", (rotorPosition/Constants.Pivot.GEAR_RATIO));
-    // DogLog.log("Pivot/abs encoder pos revs", encoderPosition);
-    // DogLog.log("Pivot/pivot reached?", isReached(rotorPosition));
-    // DogLog.log("Pivot/target pivot pos degrees", (revsToMove/Constants.Pivot.GEAR_RATIO)*360);
+    double targetPivotRotations = revsToMove / Constants.Pivot.GEAR_RATIO;
+    double currentPivotRotations = motor.getPosition().getValueAsDouble() / Constants.Pivot.GEAR_RATIO;
+    DogLog.log("Pivot/Target Rotations", targetPivotRotations);
+    DogLog.log("Pivot/Target Angle Degrees", targetPivotRotations * 360.0);
+    DogLog.log("Pivot/Current Rotations", currentPivotRotations);
+    DogLog.log("Pivot/Current Angle Degrees", currentPivotRotations * 360.0);
+
 
     if (Constants.Pivot.verboseLogging) {
       //DogLog.log("Pivot/stator current", motor.getStatorCurrent().getValueAsDouble());

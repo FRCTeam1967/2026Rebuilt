@@ -2,7 +2,11 @@ package frc.robot;
 
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Translation2d;
+import edu.wpi.first.math.geometry.Translation3d;
+import edu.wpi.first.math.util.Units;
+import edu.wpi.first.wpilibj.simulation.SingleJointedArmSim;
 import frc.robot.generated.TunerConstants;
 
 public final class Constants {
@@ -87,13 +91,26 @@ public final class Constants {
         public static final int MOTOR_ID = 10;
         public static final int ENCODER_ID = 27;
 
+        // from config.json
+        public static final Rotation3d CHASSIS_SIM_ROTATION = new Rotation3d(0.0, 0.0, Math.PI / 2.0);
+        public static final Rotation3d PIVOT_SIM_ROTATION = new Rotation3d(-Math.PI / 2.0, 0.0, 0.0).rotateBy(CHASSIS_SIM_ROTATION); 
+
+        // from CAD
+        public static final double ARM_LENGTH_METERS = 0.3;
+        public static final double ARM_MASS_KG = 2.4;
+        public static final double MOMENT_OF_INERTIA_KG_METERS_SQUARED = SingleJointedArmSim.estimateMOI(ARM_LENGTH_METERS, ARM_MASS_KG);
+        public static final double MIN_ANGLE_RADIANS = 0.0;
+        public static final double MAX_ANGLE_RADIANS = Math.PI;
+        public static final double STARTING_ANGLE_RADIANS = Units.degreesToRadians(5.0);
+        public static final Rotation3d DEFAULT_POSITION = new Rotation3d(0.0, 0.0, 0.0);
+        public static final Translation3d SHAFT_POSITION = new Translation3d(0.0515, -0.292, 0.2018).rotateBy(CHASSIS_SIM_ROTATION);
+
         public static final double kS = 0.25;
         public static final double kV = 0.12;
         public static final double kA = 0.01;
         public static final double kP = 7;
         public static final int kI = 0;
         public static final int kD = 0;
-
         
         public static final int CRUISE_VELOCITY_FAST = 40;
         public static final int ACCELERATION_FAST = 100;
@@ -106,9 +123,8 @@ public final class Constants {
         public static final int JERK_SLOW = 10;
 
         public static final double PIVOT_SPEED = 10.0; //change later WHEN TESTING
-        public static final double PIVOT_SLOW_SPEED = 5.0;//change later WHEN TESTING
+        public static final double PIVOT_SLOW_SPEED = 5.0; //change later WHEN TESTING
         
-
         public static final double THRESHOLD = 1;
         public static final double DEGREES_TO_REVS = 1.0/360.0;
         public static final double MAGNET_OFFSET = 0.043212890625;

@@ -147,7 +147,6 @@ public class RobotContainer {
         driveAtAngle.HeadingController.enableContinuousInput(-Math.PI, Math.PI);
     }
     
-
     private void configureBindings() {
         //SWERVE
             // Note that X is defined as forward according to WPILib convention,
@@ -292,7 +291,7 @@ public class RobotContainer {
         
         //MECHANISM DEFAULT COMMANDS
             //pivot.setDefaultCommand(new MovePivot(pivot, Constants.Pivot.SAFE));
-            pivot.setDefaultCommand(new RunCommand(()-> pivot.maintainPosition(), pivot));
+            pivot.setDefaultCommand(new RunCommand(() -> pivot.maintainPosition(), pivot));
             //yeeter.setDefaultCommand(new RunCommand(() -> yeeter.stopMotor(), yeeter));
             yeeter.setDefaultCommand(new RunYeeter(yeeter, ()-> Constants.Yeeter.RESTING_SPEED, Constants.Yeeter.YEETER_ACCELERATION));
             theHood.setDefaultCommand(new RunninTheHood(theHood, Constants.Hood.HOOD_MIN));
